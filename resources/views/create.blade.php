@@ -1,73 +1,194 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>HelmCraft - Tambah Order</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('stylein.css') }}">
-</head>
-<body>
-    <nav class="navbar topbar px-4 py-3 mb-4 sticky-top d-flex justify-content-between align-items-center">
-        <div class="d-flex flex-column">
-            <h1 class="logo-title m-0">HELMCRAFT</h1>
-            <small class="fw-bold" style="letter-spacing: 2px;">ORDER MANAGEMENT</small>
-        </div>
-        <div class="d-flex align-items-center gap-4">
-            <div class="text-end d-none d-sm-block">
-                <small class="fw-bold text-dark d-block" style="font-size: 10px; letter-spacing: 1px;">TOTAL PENDAPATAN</small>
-                <span class="badge bg-dark rounded-pill fs-6 px-3 py-2 shadow-sm">
-                    Rp {{ number_format($pendapatan, 0, ',', '.') }}
-                </span>
-            </div>
-            <a href="/helmcraft" class="btn btn-outline-dark rounded-pill px-4">Kembali</a>
-        </div>
-    </nav>
+@extends('layouts.app')
 
-    <div class="container mt-5" style="max-width: 700px;">
-        <div class="card card-custom p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="fw-bold m-0">Tambah Order</h3>
-            </div>
-            
-            <!-- Tambahan Action dan CSRF -->
-            <form action="/helmcraft" method="POST" enctype="multipart/form-data">
+@section('title', 'Tambah Pesanan | HelmCraft Studio')
+
+@section('content')
+    <header class="page-header">
+        <div class="page-title-block">
+            <h1>Tambah Pesanan Helm</h1>
+            <p class="page-subtitle">Catat detail pelanggan, tipe helm, permintaan warna, dan estimasi biaya pengerjaan.</p>
+        </div>
+        <div class="page-actions">
+            <a href="/helmcraft" class="btn btn-secondary">Kembali ke Daftar</a>
+        </div>
+    </header>
+
+    <section class="panel" style="max-width: 780px; border-radius: var(--radius-hero); overflow: hidden;">
+        <div style="background: var(--pastel-peach); color: var(--pastel-peach-ink); padding: 14px 22px; border-bottom: 1px solid var(--pastel-peach-line); font-weight: 600; font-size: 0.86rem;">
+            Pesanan baru otomatis masuk ke tahap Antri.
+        </div>
+
+        <div class="panel-body">
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert" style="margin-bottom: 18px; flex-direction: column; align-items: flex-start; gap: 4px;">
+                    <strong>Periksa kembali kolom berikut:</strong>
+                    <ul style="margin: 4px 0 0; padding-left: 18px;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form action="/helmcraft" method="POST" enctype="multipart/form-data" class="form-grid">
                 @csrf
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold small text-uppercase">Nama Pelanggan</label>
-                        <input type="text" class="form-control" name="nama_pelanggan" maxlength="100" required>
+
+                <div class="form-grid form-grid-2">
+                    <div class="field">
+                        <label for="nama_pelanggan" class="field-label">Nama Pelanggan <span class="field-required">*</span></label>
+                        <input
+                            id="nama_pelanggan"
+                            type="text"
+                            name="nama_pelanggan"
+                            value="{{ old('nama_pelanggan') }}"
+                            placeholder="Masukkan nama lengkap pelanggan"
+                            required
+                            class="input @error('nama_pelanggan') is-invalid @enderror"
+                        >
+                        @error('nama_pelanggan')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold small text-uppercase">Nomor HP</label>
-                        <input type="number" class="form-control" name="no_hp" required>
+
+                    <div class="field">
+                        <label for="no_hp" class="field-label">Nomor HP / WhatsApp <span class="field-required">*</span></label>
+                        <input
+                            id="no_hp"
+                            type="tel"
+                            name="no_hp"
+                            value="{{ old('no_hp') }}"
+                            placeholder="0812xxxxxxxx"
+                            required
+                            class="input input-mono @error('no_hp') is-invalid @enderror"
+                        >
+                        @error('no_hp')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-uppercase">Merk Helm</label>
-                    <input type="text" class="form-control" name="merk_helm" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-uppercase">Layanan / Request</label>
-                    <textarea class="form-control" name="request_warna" rows="3" required></textarea>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-uppercase">Foto Kondisi Helm (Opsional)</label>
-                    <input type="file" class="form-control" name="foto_helm" accept=".jpg,.jpeg,.png">
-                    <small class="text-muted">Format: JPG/PNG, Maks: 2MB.</small>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label fw-bold small text-uppercase">Biaya (Rp)</label>
-                        <input type="number" class="form-control" name="biaya" required>
+
+                <div class="form-grid form-grid-2">
+                    <div class="field">
+                        <label for="merk_helm" class="field-label">Merk & Tipe Helm <span class="field-required">*</span></label>
+                        <input
+                            id="merk_helm"
+                            type="text"
+                            name="merk_helm"
+                            value="{{ old('merk_helm') }}"
+                            placeholder="Contoh: KYT TT-Course, Shoei X-14"
+                            required
+                            class="input @error('merk_helm') is-invalid @enderror"
+                        >
+                        @error('merk_helm')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label fw-bold small text-uppercase">Tanggal Masuk</label>
-                        <input type="date" class="form-control" name="tanggal_masuk" value="{{ date('Y-m-d') }}" required>
+
+                    <div class="field">
+                        <label for="tanggal_masuk" class="field-label">Tanggal Masuk <span class="field-required">*</span></label>
+                        <input
+                            id="tanggal_masuk"
+                            type="date"
+                            name="tanggal_masuk"
+                            value="{{ old('tanggal_masuk', date('Y-m-d')) }}"
+                            required
+                            class="input input-mono @error('tanggal_masuk') is-invalid @enderror"
+                        >
+                        @error('tanggal_masuk')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
                     </div>
                 </div>
-                <button type="submit" class="btn btn-pink w-100 rounded-pill py-2">Simpan Order</button>
+
+                <div class="field">
+                    <label for="request_warna" class="field-label">Permintaan Warna / Layanan <span class="field-required">*</span></label>
+                    <input
+                        id="request_warna"
+                        type="text"
+                        name="request_warna"
+                        value="{{ old('request_warna') }}"
+                        placeholder="Contoh: Repaint Nardo Grey Glossy + Clear Coat"
+                        required
+                        class="input @error('request_warna') is-invalid @enderror"
+                    >
+                    @error('request_warna')
+                        <span class="field-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="form-grid form-grid-2">
+                    <div class="field">
+                        <label for="biaya" class="field-label">Biaya Pengerjaan (Rp) <span class="field-required">*</span></label>
+                        <input
+                            id="biaya"
+                            type="number"
+                            name="biaya"
+                            value="{{ old('biaya') }}"
+                            min="0"
+                            step="1000"
+                            placeholder="350000"
+                            required
+                            class="input input-mono @error('biaya') is-invalid @enderror"
+                        >
+                        <span class="field-help">Isi nominal angka bulat tanpa titik atau koma.</span>
+                        @error('biaya')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="foto_helm" class="field-label">Foto Kondisi Awal Helm (Opsional)</label>
+                        <input
+                            id="foto_helm"
+                            type="file"
+                            name="foto_helm"
+                            accept=".jpg,.jpeg,.png,.webp"
+                            class="file-input @error('foto_helm') is-invalid @enderror"
+                        >
+                        <span class="field-help">Format JPG, PNG, atau WEBP dengan ukuran maksimal 2 MB.</span>
+                        @error('foto_helm')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                <div id="previewBox" style="display: none; align-items: center; gap: 12px; padding: 12px; background: var(--pastel-cream); border-radius: 12px; border: 1px solid var(--border);">
+                    <img id="previewImg" src="" alt="Pratinjau foto helm" width="64" height="64" style="width: 64px; height: 64px; object-fit: cover; border-radius: 10px;">
+                    <span id="previewName" class="field-help" style="font-family: var(--font-mono);"></span>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                    <a href="/helmcraft" class="btn btn-secondary">Batal</a>
+                    <button type="submit" class="btn btn-primary">Simpan Pesanan</button>
+                </div>
             </form>
         </div>
-    </div>
-</body>
-</html>
+    </section>
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const input = document.getElementById('foto_helm');
+        const box = document.getElementById('previewBox');
+        const img = document.getElementById('previewImg');
+        const nameEl = document.getElementById('previewName');
+
+        if (!input) return;
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (!file) {
+                box.style.display = 'none';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                img.src = e.target.result;
+                nameEl.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+                box.style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
+        });
+    })();
+</script>
+@endpush

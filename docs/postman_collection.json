@@ -1,0 +1,186 @@
+{
+  "info": {
+    "name": "HelmCraft Order & Telemetry API QA Suite",
+    "description": "Collection for end-to-end API functional, security, and observability verification.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Login & Capture Bearer Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Returns Bearer token', () => pm.expect(json.access_token).to.be.a('string'));",
+              "pm.collectionVariables.set('token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@helmcraft.test\",\n  \"password\": \"password123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. List Orders (Public + Telemetry Headers)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Telemetry latency header present', () => pm.response.to.have.header('X-Response-Time-Ms'));",
+              "pm.test('Telemetry memory header present', () => pm.response.to.have.header('X-Memory-Usage-Mb'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/pesanan?per_page=10"
+      }
+    },
+    {
+      "name": "3. Create Order (Authenticated)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('orderId', json.data.id_pesanan);",
+              "pm.test('Formatted ticket code returned', () => pm.expect(json.data.kode_pesanan).to.match(/^HC-\\d{4}$/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/pesanan",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama_pelanggan\": \"QA Automation\",\n  \"no_hp\": \"081234567890\",\n  \"merk_helm\": \"Shoei X-14\",\n  \"request_warna\": \"Repaint Matte Graphite\",\n  \"biaya\": 650000,\n  \"tanggal_masuk\": \"2026-12-13\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Update Order Status (Authenticated)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Status updated to Proses', () => pm.expect(pm.response.json().data.status_pengerjaan).to.eql('Proses'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/pesanan/{{orderId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status_pengerjaan\": \"Proses\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Delete Created Order (Cleanup)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/pesanan/{{orderId}}"
+      }
+    },
+    {
+      "name": "6. Fetch Four Golden Signals Metrics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Contains P50, P95, P99 latency', () => {",
+              "  pm.expect(json.signals.latency).to.have.keys(['avg_ms', 'min_ms', 'max_ms', 'p50_ms', 'p95_ms', 'p99_ms']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/monitoring/metrics?window=1h"
+      }
+    },
+    {
+      "name": "7. Reject Unauthenticated Log Clear (Security Check)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated DELETE returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/monitoring/logs"
+      }
+    }
+  ]
+}
